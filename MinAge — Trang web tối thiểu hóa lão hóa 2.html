@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arknight + MinAge — Multi-user Q&A (demo)</title>
+  <style>
+    :root{--bg:#0b1220;--card:#071025;--accent:#6ee7b7;--muted:#9aa4b2;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#071023,#07112a);color:#e6f3ee}
+    .wrap{max-width:1100px;margin:20px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    .subtitle{color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:16px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border:1px solid rgba(255,255,255,0.04);padding:14px;border-radius:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+    input[type=text], input[type=number], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .row{display:flex;gap:8px}
+    button{background:var(--accent);color:#04201a;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .muted{color:var(--muted);font-size:13px}
+    .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(110,231,183,0.12);color:var(--accent);font-weight:600}
+    .qa-list{max-height:420px;overflow:auto;margin-top:8px}
+    .qa-item{border-radius:8px;padding:10px;margin-bottom:8px;background:linear-gradient(90deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.02)}
+    .meta{font-size:12px;color:var(--muted);margin-top:6px}
+    .flex-between{display:flex;justify-content:space-between;align-items:center}
+    .profile{display:flex;gap:8px;align-items:center}
+    .avatar{width:36px;height:36px;border-radius:50%;background:#123;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)}
+    .minage-section{margin-top:10px}
+    .tips{font-size:13px;color:var(--muted)}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    @media(max-width:980px){.grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Arknight × MinAge — Multi-user Q&A (demo)</h1>
+        <div class="subtitle">Kết hợp giao diện Arknights + MinAge: theo dõi tuổi sinh học, thói quen & Q&A nhiều người dùng (local demo).</div>
+      </div>
+      <div class="profile">
+        <div id="uiAvatar" class="avatar">B</div>
+        <div style="text-align:right">
+          <div id="uiName">(khách)</div>
+          <div class="muted" id="uiStatus">Offline (local)</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Main column: Q&A + MinAge compact -->
+      <main>
+        <div class="card">
+          <div class="flex-between">
+            <strong>Multi-user Q&A</strong>
+            <div class="muted">Rooms & Posts lưu trên localStorage — mô phỏng nhiều người dùng</div>
+          </div>
+
+          <label>Chọn Room</label>
+          <div class="row">
+            <select id="roomSelect"></select>
+            <button id="newRoomBtn" class="ghost">+ Room mới</button>
+            <button id="joinBtn">Join</button>
+            <input type="file" accept="video/*" onchange="uploadVideo(event)">
+            <div id="videoList"></div>
+            <!-- Nút chọn video -->
+            <input type="file" id="videoUpload" accept="video/*">
+
+            <!-- Container hiển thị video -->
+            <div id="videoContainer"></div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <input id="qInput" placeholder="Đặt câu hỏi hoặc chia sẻ kiến thức..." />
+            <button id="postQ">Post</button>
+          </div>
+
+          <div class="qa-list" id="qaList">
+            
+          </div>
+        </div>
+
+        <div class="card minage-section">
+          <div class="flex-between"><strong>MinAge (compact)</strong><div class="muted">Quick bio-age check</div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <div>
+              <label>Tuổi</label>
+              <input id="m_age" type="number" value="30" min="0" max="120" />
+            </div>
+            <div>
+              <label>Giới</label>
+              <select id="m_gender"><option value="other">Khác</option><option value="female">Nữ</option><option value="male">Nam</option></select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+            <div>
+              <label>Tập luyện (h/tuần)</label>
+              <input id="m_ex" type="number" value="3" min="0" max="14" />
+            </div>
+            <div>
+              <label>Ngủ (h/đêm)</label>
+              <input id="m_sleep" type="number" value="7" min="3" max="12" />
+            </div>
+            <div>
+              <label>Hút thuốc (điếu/ngày)</label>
+              <input id="m_smoke" type="number" value="0" min="0" max="40" />
+            </div>
+          </div>
+
+          <div style="margin-top:8px" class="row">
+            <button id="m_calc">Tính</button>
+            <button id="m_share" class="ghost">Chia sẻ vào Room</button>
+            <div style="flex:1;text-align:right" class="muted" id="m_result">—</div>
+          </div>
+
+          <div class="tips" id="m_tips"></div>
+        </div>
+
+      </main>
+
+      <!-- Side column: Users & Room info -->
+      <aside>
+        <div class="card">
+          <strong>Người dùng (local demo)</strong>
+          <label>Tên hiển thị</label>
+          <input id="displayName" placeholder="Ví dụ: Amiya" />
+          <label>Chọn màu avatar (1 ký tự)</label>
+          <input id="displayChar" maxlength="1" placeholder="A" />
+          <div style="display:flex;gap:8px;margin-top:8px"><button id="saveProfile">Lưu</button><button id="simulate" class="ghost">Simulate user</button></div>
+
+          <div style="margin-top:12px">
+            <div class="muted">Users online (simulated)</div>
+            <div id="userList" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <strong>Room Info</strong>
+          <div class="muted" id="roomMeta">—</div>
+          <div style="margin-top:8px"><button id="exportRoom" class="ghost">Export JSON</button><button id="clearRoom">Clear Room</button></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <strong>Hướng dẫn</strong>
+          <div class="muted" style="margin-top:8px">- Tạo room, đặt tên hiển thị, join.
+- Post câu hỏi; người khác trả lời; vote; share kết quả MinAge.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Demo local — không cần server. Muốn mình biến thành PWA/Realtime (Firebase) hay tích hợp Discord/Google OAuth?</footer>
+  </div>
+</div>
+
+<script>
+const grid = [
+  [0, 2],
+  [1, 3]
+]; // bạn có thể thay bằng input khác
+
+// Render bảng grid với màu sắc theo độ cao
+function renderGrid() {
+  const container = document.getElementById("gridContainer");
+  container.innerHTML = "";
+  container.style.display = "grid";
+  container.style.gridTemplateColumns = `repeat(${grid.length}, 60px)`;
+  container.style.gap = "4px";
+
+  const maxVal = Math.max(...grid.flat());
+
+  grid.forEach(row => {
+    row.forEach(val => {
+      let cell = document.createElement("div");
+      cell.textContent = val;
+      cell.style.width = "60px";
+      cell.style.height = "60px";
+      cell.style.display = "flex";
+      cell.style.alignItems = "center";
+      cell.style.justifyContent = "center";
+      cell.style.fontWeight = "bold";
+      cell.style.borderRadius = "8px";
+
+      // tô màu theo độ cao (gradient xanh -> vàng -> đỏ)
+      let ratio = val / maxVal;
+      if (ratio < 0.33) cell.style.backgroundColor = "#4CAF50"; // xanh lá
+      else if (ratio < 0.66) cell.style.backgroundColor = "#FFC107"; // vàng
+      else cell.style.backgroundColor = "#F44336"; // đỏ
+
+      container.appendChild(cell);
+    });
+  });
+}
+
+// Thuật toán giải (Dijkstra / BFS ưu tiên)
+function swimInWater(grid) {
+  const n = grid.length;
+  const visited = Array.from({ length: n }, () => Array(n).fill(false));
+  const pq = new MinHeap((a, b) => a.time - b.time);
+  pq.push({ x: 0, y: 0, time: grid[0][0] });
+  const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+
+  while (!pq.isEmpty()) {
+    const {x, y, time} = pq.pop();
+    if (x === n-1 && y === n-1) return time;
+    if (visited[x][y]) continue;
+    visited[x][y] = true;
+
+    for (let [dx, dy] of dirs) {
+      const nx = x+dx, ny = y+dy;
+      if (nx>=0 && ny>=0 && nx<n && ny<n && !visited[nx][ny]) {
+        pq.push({x: nx, y: ny, time: Math.max(time, grid[nx][ny])});
+      }
+    }
+  }
+  return -1;
+}
+
+// MinHeap implementation
+class MinHeap {
+  constructor(compare) { this.data = []; this.compare = compare; }
+  push(item) { this.data.push(item); this.bubbleUp(this.data.length-1); }
+  pop() {
+    if (this.data.length === 1) return this.data.pop();
+    const top = this.data[0];
+    this.data[0] = this.data.pop();
+    this.bubbleDown(0);
+    return top;
+  }
+  isEmpty() { return this.data.length === 0; }
+  bubbleUp(i) {
+    while (i>0) {
+      let p = Math.floor((i-1)/2);
+      if (this.compare(this.data[i], this.data[p]) >= 0) break;
+      [this.data[i], this.data[p]] = [this.data[p], this.data[i]];
+      i = p;
+    }
+  }
+  bubbleDown(i) {
+    let n = this.data.length;
+    while (true) {
+      let left = 2*i+1, right = 2*i+2, smallest = i;
+      if (left<n && this.compare(this.data[left], this.data[smallest]) < 0) smallest = left;
+      if (right<n && this.compare(this.data[right], this.data[smallest]) < 0) smallest = right;
+      if (smallest === i) break;
+      [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];
+      i = smallest;
+    }
+  }
+}
+
+// Chạy và hiển thị kết quả
+function solveSwim() {
+  const ans = swimInWater(grid);
+  document.getElementById("result").textContent = "Kết quả: " + ans;
+}
+
+// Render lúc load
+renderGrid();
+</script>
+
+
+  <script>
+    // Simple local multi-room Q&A model using localStorage
+    const storageKey = 'ark_minage_rooms_v1';
+    const $ = id => document.getElementById(id);
+
+    function loadRooms(){ return JSON.parse(localStorage.getItem(storageKey) || '{}'); }
+    function saveRooms(obj){ localStorage.setItem(storageKey, JSON.stringify(obj)); }
+
+    // init default
+    const defaultRooms = { 'general': {name:'general', posts:[], users:[] } };
+    if(Object.keys(loadRooms()).length===0) saveRooms(defaultRooms);
+
+    // UI helpers
+    function renderRoomSelect(){ const rooms=loadRooms(); const sel=$('roomSelect'); sel.innerHTML=''; Object.keys(rooms).forEach(k=>{ const opt=document.createElement('option'); opt.value=k; opt.innerText=rooms[k].name; sel.appendChild(opt); }); }
+
+    function renderUsers(){ const rooms=loadRooms(); const current=rooms[$('roomSelect').value]; const ul=$('userList'); ul.innerHTML=''; (current.users||[]).forEach(u=>{ const div=document.createElement('div'); div.className='muted'; div.style.marginBottom='6px'; div.innerText = `${u.name} — ${u.status||'active'}`; ul.appendChild(div); }); }
+
+    function renderQA(){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const list=$('qaList'); list.innerHTML=''; if(!cur) return; cur.posts.slice().reverse().forEach(p=>{
+      const div=document.createElement('div'); div.className='qa-item';
+      div.innerHTML = `<div style='display:flex;justify-content:space-between'><div><strong>${escapeHtml(p.title||'(no title)')}</strong></div><div class='muted'>${p.votes||0} votes</div></div>
+        <div class='meta'>by <em>${escapeHtml(p.user.name)}</em> • ${new Date(p.ts).toLocaleString()}</div>
+        <div style='margin-top:8px'>${escapeHtml(p.body||'')}</div>
+        <div style='margin-top:8px;display:flex;gap:8px'><button data-id='${p.id}' class='reply'>Reply</button><button data-id='${p.id}' class='vote'>Vote</button><button data-id='${p.id}' class='shareMinAge'>Share MinAge</button></div>
+        <div class='answers' id='answers_${p.id}' style='margin-top:8px'></div>`;
+      list.appendChild(div);
+      renderAnswers(p);
+    });
+
+      // attach handlers
+      list.querySelectorAll('.reply').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; const ans = prompt('Nhập trả lời:'); if(ans){ addAnswer(id, ans); } });
+      list.querySelectorAll('.vote').forEach(b=>b.onclick=()=>{ votePost(b.dataset.id); });
+      list.querySelectorAll('.shareMinAge').forEach(b=>b.onclick=()=>{ shareMinAgeToPost(b.dataset.id); });
+    }
+
+    function renderAnswers(post){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const p = cur.posts.find(x=>x.id===post.id); const container = $('answers_'+post.id); container.innerHTML=''; (p.answers||[]).forEach(a=>{ const d=document.createElement('div'); d.className='muted'; d.style.padding='6px'; d.style.borderTop='1px dashed rgba(255,255,255,0.02)'; d.innerHTML = `<strong>${escapeHtml(a.user.name)}</strong> • ${new Date(a.ts).toLocaleString()}<div style='margin-top:6px'>${escapeHtml(a.text)}</div>`; container.appendChild(d); }); }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]); }
+
+    // actions
+    function createRoom(name){ const rooms=loadRooms(); if(rooms[name]) return false; rooms[name]={name,posts:[],users:[]}; saveRooms(rooms); renderRoomSelect(); return true; }
+
+    function addPost(title, body, user){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const id = 'p_'+Date.now()+'_'+Math.floor(Math.random()*1000);
+      const post = {id,title,body,user,ts:Date.now(),votes:0,answers:[]}; cur.posts.push(post); saveRooms(rooms); renderQA(); }
+
+    function addAnswer(postId, text){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const post = cur.posts.find(p=>p.id===postId); if(!post) return; post.answers.push({text,user:currentUser(),ts:Date.now()}); saveRooms(rooms); renderQA(); }
+
+    function votePost(postId){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const post = cur.posts.find(p=>p.id===postId); if(!post) return; post.votes = (post.votes||0)+1; saveRooms(rooms); renderQA(); }
+
+    function shareMinAgeToPost(postId){ // attach last minage result to post as an answer
+      const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const post = cur.posts.find(p=>p.id===postId); if(!post) return; const last = window.lastMinAgeResult || 'No result'; post.answers.push({text:'[MinAge share] '+last,user:currentUser(),ts:Date.now()}); saveRooms(rooms); renderQA(); }
+
+    function addUserToRoom(name, avatarChar){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; if(!cur) return; cur.users = cur.users || []; cur.users.push({name,avatar:avatarChar,status:'active',ts:Date.now()}); saveRooms(rooms); renderUsers(); }
+
+    function removeUsersFromRoom(){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; if(!cur) return; cur.users=[]; saveRooms(rooms); renderUsers(); }
+
+    function voteSimulate(){ /* stub for possible extension */ }
+
+    // small current user model
+    function currentUser(){ return {name: $('displayName').value || '(khách)', avatar: $('displayChar').value || 'B'} }
+
+    // MinAge model (simplified, reuse earlier logic)
+    function estimateBioAge(data){ let bio = data.age; bio += ( (data.genetics||5) - 5) * 0.9; bio -= Math.min(12, data.exercise||0) * 0.9; bio += (7.5 - (data.sleep||7)) * 1.4; bio -= ((data.diet||6) - 5) * 0.9; bio += ((data.smoke||0) / 5) * 1.8; bio += ((data.alcohol||0) / 7) * 1.0; bio += ((data.stress||5) - 5) * 0.6; if(bio<0) bio=0; return Math.round(bio*10)/10; }
+    function estimateLifeExpectancy(data,bioAge){ const baseline=82; const diff=bioAge-data.age; let expectancy = baseline - diff*0.6; expectancy -= Math.min(10, (data.smoke||0)/4); expectancy -= Math.min(6, (data.alcohol||0)/10); if(expectancy < data.age) expectancy = data.age+1; return Math.round(expectancy*10)/10; }
+
+    document.getElementById('newRoomBtn').addEventListener('click', ()=>{ const name = prompt('Tên Room mới:'); if(!name) return; if(createRoom(name)) alert('Đã tạo room: '+name); else alert('Room đã tồn tại'); });
+
+    document.getElementById('postQ').addEventListener('click', ()=>{ const txt = $('qInput').value.trim(); if(!txt) return alert('Nhập nội dung'); const title = txt.split('')[0].slice(0,80); addPost(title, txt, currentUser()); $('qInput').value=''; });
+
+    document.getElementById('roomSelect').addEventListener('change', ()=>{ renderQA(); renderUsers(); renderRoomMeta(); });
+
+    document.getElementById('joinBtn').addEventListener('click', ()=>{ addUserToRoom($('displayName').value || '(khách)', $('displayChar').value || 'B'); renderRoomMeta(); });
+
+    document.getElementById('saveProfile').addEventListener('click', ()=>{ const name=$('displayName').value||'(khách)'; const ch=$('displayChar').value||'B'; $('uiName').innerText = name; $('uiAvatar').innerText = ch; alert('Lưu profile thành công'); });
+
+    document.getElementById('simulate').addEventListener('click', ()=>{ const n = prompt('Tên user mô phỏng (ví dụ: Doc Kal)'); if(!n) return; const ch = (n[0]||'X').toUpperCase(); addUserToRoom(n,ch); });
+
+    document.getElementById('exportRoom').addEventListener('click', ()=>{ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; const blob = new Blob([JSON.stringify(cur, null, 2)], {type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`room_${cur.name}.json`; a.click(); URL.revokeObjectURL(url); });
+
+    document.getElementById('clearRoom').addEventListener('click', ()=>{ if(!confirm('Xóa toàn bộ posts & users trong room này?')) return; const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; cur.posts=[]; cur.users=[]; saveRooms(rooms); renderQA(); renderUsers(); renderRoomMeta(); });
+
+    // MinAge UI
+    document.getElementById('m_calc').addEventListener('click', ()=>{
+      const data = { age: Number($('m_age').value), exercise: Number($('m_ex').value), sleep: Number($('m_sleep').value), smoke: Number($('m_smoke').value), diet:6, alcohol:0, genetics:5, stress:5 };
+      const bio = estimateBioAge(data); const life = estimateLifeExpectancy(data,bio);
+      $('m_result').innerText = `Bio: ${bio} — Est. life: ${life} y`;
+      window.lastMinAgeResult = `Bio:${bio}, EstLife:${life}y`;
+      const tips = [];
+      if(data.exercise < 3) tips.push('- Tăng hoạt động thể chất'); if(data.sleep <7) tips.push('- Cải thiện giấc ngủ'); if(data.smoke>0) tips.push('- Ngưng hút thuốc'); $('m_tips').innerText = tips.join('') || 'Thói quen khá tốt — tiếp tục duy trì.';
+    });
+
+    document.getElementById('m_share').addEventListener('click', ()=>{
+      const last = window.lastMinAgeResult; if(!last) return alert('Chưa có kết quả MinAge — tính trước rồi chia sẻ.'); const title='Chia sẻ MinAge'; addPost(title, last, currentUser()); alert('Đã chia sẻ vào room.');
+    });
+
+    // post interactions handlers (delegated) are attached in renderQA
+
+    function renderRoomMeta(){ const rooms=loadRooms(); const cur=rooms[$('roomSelect').value]; if(!cur){ $('roomMeta').innerText='Room không tồn tại'; return; } $('roomMeta').innerText = `${cur.name} — posts: ${cur.posts.length} — users: ${ (cur.users||[]).length }`; }
+
+    // utilities
+    function votePostById(id){ votePost(id); }
+
+    // initial render
+    renderRoomSelect(); renderQA(); renderUsers(); renderRoomMeta();
+
+    // expose for debugging
+    window._minage_rooms = loadRooms;
+    function uploadVideo(event) {
+      let file = event.target.files[0];
+      let url = URL.createObjectURL(file);
+      let roomId = currentRoomId; // room hiện tại
+      let rooms = JSON.parse(localStorage.getItem("rooms")) || {};
+      if (!rooms[roomId].videos) rooms[roomId].videos = [];
+      rooms[roomId].videos.push(url);
+      localStorage.setItem("rooms", JSON.stringify(rooms));
+      renderVideos(roomId);
+    }
+
+    function renderVideos(roomId) {
+      let rooms = JSON.parse(localStorage.getItem("rooms")) || {};
+      let list = document.getElementById("videoList");
+      list.innerHTML = "";
+      if (rooms[roomId]?.videos) {
+          rooms[roomId].videos.forEach(v => {
+          let vid = document.createElement("video");
+          vid.controls = true;
+          vid.width = 400;
+          vid.src = v;
+          list.appendChild(vid);
+      });
+      }
+    }
+
+    let rooms = {}; // giả sử đang lưu room trong localStorage
+let currentRoom = "room1"; // ví dụ room đang mở
+
+// Xử lý upload video
+document.getElementById("videoUpload").addEventListener("change", function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  // Tạo URL local từ file để phát video
+  const videoURL = URL.createObjectURL(file);
+
+  // Lưu video vào room
+  if (!rooms[currentRoom]) rooms[currentRoom] = { videos: [] };
+  rooms[currentRoom].videos.push(videoURL);
+
+  // Render lại video
+  renderVideos();
+});
+
+// Hàm hiển thị video trong room
+function renderVideos() {
+  const container = document.getElementById("videoContainer");
+  container.innerHTML = "";
+
+  if (!rooms[currentRoom] || !rooms[currentRoom].videos) return;
+
+  rooms[currentRoom].videos.forEach(url => {
+    let videoEl = document.createElement("video");
+    videoEl.src = url;
+    videoEl.controls = true;
+    videoEl.width = 400;
+    container.appendChild(videoEl);
+  });
+}
+
+// Lúc đầu load room
+renderVideos();
+  </script>
+</body>
+</html>

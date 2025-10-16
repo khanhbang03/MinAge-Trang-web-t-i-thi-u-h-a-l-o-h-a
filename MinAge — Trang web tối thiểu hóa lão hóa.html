@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MinAge — Tối thiểu hoá lão hóa</title>
+  <style>
+    :root{--accent:#4f46e5;--muted:#6b7280;--bg:#f8fafc}
+    html,body{height:100%}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; margin:0; background:linear-gradient(180deg,#fbfdff,var(--bg)); color:#111}
+    .container{max-width:1000px;margin:32px auto;padding:24px;background:white;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,0.06)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .card{background:#fff;border:1px solid #eef2ff;padding:16px;border-radius:10px}
+    label{display:block;font-size:13px;margin-top:12px;color:#344054}
+    input[type="range"]{width:100%}
+    input[type="number"], select, input[type="text"]{width:100%;padding:8px;border-radius:8px;border:1px solid #e6edf3}
+    .row{display:flex;gap:8px}
+    .muted{color:var(--muted);font-size:13px}
+    button{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    button.secondary{background:#eef2ff;color:var(--accent)}
+    .result{font-size:28px;margin:8px 0}
+    .small{font-size:13px}
+    .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef2ff;color:var(--accent);font-weight:600}
+    ul.tips{padding-left:18px;margin:8px 0}
+    canvas{width:100%;height:220px}
+    .profile-list{max-height:160px;overflow:auto;margin-top:8px}
+    .profile-item{padding:6px;border-radius:6px;border:1px solid #f1f5f9;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .disclaimer{background:#fff7ed;border-left:4px solid #f97316;padding:10px;border-radius:6px;margin-top:12px}
+    @media(max-width:880px){.grid{grid-template-columns:1fr;}.container{margin:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>MinAge — Giảm tốc độ lão hóa (bản demo)</h1>
+    <p class="lead">Nhập thông tin, tinh chỉnh thói quen, xem ước lượng 'tuổi sinh học' và mô phỏng lợi ích khi cải thiện thói quen. <span class="pill">Không thay thế tư vấn y tế</span></p>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3>Hồ sơ cá nhân</h3>
+          <label>Tên</label>
+          <input id="name" type="text" placeholder="Tên (ví dụ: Lan)" />
+          <div class="row">
+            <div style="flex:1">
+              <label>Tuổi (năm)</label>
+              <input id="age" type="number" value="30" min="0" max="120" />
+            </div>
+            <div style="width:120px">
+              <label>Giới</label>
+              <select id="gender"><option value="other">Khác</option><option value="female">Nữ</option><option value="male">Nam</option></select>
+            </div>
+          </div>
+
+          <label>Genetics (yếu tố di truyền — 0 tốt nhất, 10 xấu nhất)</label>
+          <input id="genetics" type="range" min="0" max="10" value="4" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">0</span><span id="geneticsVal">4</span><span class="small muted">10</span></div>
+
+          <label>Tập thể dục (giờ/tuần)</label>
+          <input id="exercise" type="range" min="0" max="14" value="3" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">0</span><span id="exerciseVal">3</span><span class="small muted">14</span></div>
+
+          <label>Giấc ngủ trung bình (giờ/đêm)</label>
+          <input id="sleep" type="range" min="3" max="10" value="7" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">3</span><span id="sleepVal">7</span><span class="small muted">10</span></div>
+
+          <label>Chế độ ăn (1 kém — 10 rất tốt)</label>
+          <input id="diet" type="range" min="1" max="10" value="6" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">1</span><span id="dietVal">6</span><span class="small muted">10</span></div>
+
+          <label>Hút thuốc (số điếu/ngày)</label>
+          <input id="smoke" type="range" min="0" max="40" value="0" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">0</span><span id="smokeVal">0</span><span class="small muted">40</span></div>
+
+          <label>Uống rượu (đơn vị/tuần)</label>
+          <input id="alcohol" type="range" min="0" max="50" value="4" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">0</span><span id="alcoholVal">4</span><span class="small muted">50</span></div>
+
+          <label>Stress (1 thấp — 10 cao)</label>
+          <input id="stress" type="range" min="1" max="10" value="5" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">1</span><span id="stressVal">5</span><span class="small muted">10</span></div>
+
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="calc">Tính tuổi sinh học & mô phỏng</button>
+            <button class="secondary" id="saveProfile">Lưu hồ sơ</button>
+            <button class="secondary" id="reset">Đặt lại</button>
+          </div>
+
+          <div class="disclaimer">
+            <strong>Chú ý:</strong> công cụ chỉ là mô phỏng đơn giản để so sánh thói quen — <em>không</em> thay thế tư vấn y tế chuyên nghiệp.
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Theo dõi thói quen (Habit tracker)</h3>
+          <label>Thói quen mới</label>
+          <div class="row"><input id="newHabit" placeholder="Ví dụ: đi bộ 30 phút" /><button id="addHabit" class="secondary">Thêm</button></div>
+          <div id="habits" style="margin-top:10px"></div>
+        </div>
+
+      </div>
+
+      <aside>
+        <div class="card">
+          <h3>Kết quả & so sánh</h3>
+          <div class="small muted">Tuổi thật vs Tuổi sinh học</div>
+          <div class="result" id="bioResult">—</div>
+          <div class="small muted">Ước lượng tuổi thọ trung bình (mô phỏng)</div>
+          <div class="result" id="lifeExp">—</div>
+          <canvas id="projChart"></canvas>
+
+          <h4 style="margin-top:12px">Mô phỏng nhanh</h4>
+          <div class="small muted">Kéo thanh bên dưới để xem tác động khi thay đổi thói quen</div>
+          <label style="margin-top:8px">Tăng tập thể dục thêm (giờ/tuần)</label>
+          <input id="simExercise" type="range" min="0" max="10" value="0" />
+          <div style="display:flex;justify-content:space-between"><span class="small muted">0</span><span id="simExerciseVal">0</span><span class="small muted">10</span></div>
+          <button style="margin-top:10px" id="applySim">Áp dụng mô phỏng</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Hồ sơ đã lưu</h3>
+          <div class="profile-list" id="profiles"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Mẹo cá nhân hoá</h3>
+          <ul class="tips" id="tipsList"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made with ❤️ — Bản demo giáo dục. Muốn thêm tính năng (ví dụ: đồng bộ Google Fit, phân tích thành phần cơ thể)? Nói em biết.</footer>
+  </div>
+
+  <script>
+    // Helpers
+    const $ = id => document.getElementById(id);
+    const saveProfiles = (list) => localStorage.setItem('minage_profiles', JSON.stringify(list || []));
+    const loadProfiles = () => JSON.parse(localStorage.getItem('minage_profiles')||'[]');
+
+    // map inputs
+    const inputs = ['genetics','exercise','sleep','diet','smoke','alcohol','stress'];
+    inputs.forEach(k=>{ const el=$(k); if(!el) return; const valId=k+'Val'; el.addEventListener('input',e=>{ const v=e.target.value; if($(valId)) $(valId).innerText=v; }); });
+
+    // habit tracker
+    function renderHabits(){
+      const cont = $('habits'); cont.innerHTML='';
+      const list = JSON.parse(localStorage.getItem('minage_habits')||'[]');
+      list.forEach((h,i)=>{
+        const div=document.createElement('div'); div.className='profile-item';
+        div.innerHTML=`<div>${h}</div><div style="display:flex;gap:6px"><button data-i='${i}' class='toggle'>✓</button><button data-i='${i}' class='del'>✕</button></div>`;
+        cont.appendChild(div);
+      });
+      cont.querySelectorAll('.del').forEach(b=>b.onclick=e=>{const i=+e.target.dataset.i; list.splice(i,1); localStorage.setItem('minage_habits',JSON.stringify(list)); renderHabits();});
+      cont.querySelectorAll('.toggle').forEach(b=>b.onclick=e=>{const i=+e.target.dataset.i; alert('Đã tick: '+list[i]);});
+    }
+    $('addHabit').addEventListener('click',()=>{ const v=$('newHabit').value.trim(); if(!v) return alert('Nhập thói quen'); const list=JSON.parse(localStorage.getItem('minage_habits')||'[]'); list.push(v); localStorage.setItem('minage_habits',JSON.stringify(list)); $('newHabit').value=''; renderHabits(); });
+    renderHabits();
+
+    // Profiles
+    function renderProfiles(){
+      const el=$('profiles'); el.innerHTML=''; const list=loadProfiles();
+      if(list.length===0){ el.innerHTML='<div class="muted">Chưa có hồ sơ</div>'; return; }
+      list.forEach((p,i)=>{
+        const div=document.createElement('div'); div.className='profile-item';
+        div.innerHTML=`<div><strong>${p.name||'(không tên)'}</strong><div class='small muted'>${p.age} tuổi — ${p.gender}</div></div>
+        <div style='display:flex;gap:6px'><button data-i='${i}' class='load'>Load</button><button data-i='${i}' class='del'>Xóa</button></div>`;
+        el.appendChild(div);
+      });
+      el.querySelectorAll('.load').forEach(b=>b.onclick=e=>{const i=+e.target.dataset.i; loadProfileToForm(loadProfiles()[i]);});
+      el.querySelectorAll('.del').forEach(b=>b.onclick=e=>{const i=+e.target.dataset.i; const l=loadProfiles(); l.splice(i,1); saveProfiles(l); renderProfiles();});
+    }
+    function loadProfileToForm(p){ if(!p) return; $('name').value=p.name; $('age').value=p.age; $('gender').value=p.gender; inputs.forEach(k=>{ if($(k)) $(k).value=p[k]; if($(k+'Val')) $(k+'Val').innerText=p[k]; }); }
+    $('saveProfile').addEventListener('click',()=>{
+      const p = {name:$('name').value, age:+$('age').value, gender:$('gender').value}; inputs.forEach(k=>p[k]=Number($(k).value)); const l=loadProfiles(); l.push(p); saveProfiles(l); renderProfiles(); alert('Đã lưu hồ sơ'); });
+    renderProfiles();
+
+    // Core model (very simplified, educational)
+    function estimateBioAge(data){
+      // base: chronological
+      let bio = data.age;
+      // genetics penalty (0-10 -> -5..+5 years)
+      bio += (data.genetics - 5) * 0.9; // genetics centered
+      // exercise: each hour/week reduces biological age
+      bio -= Math.min(12, data.exercise) * 0.9;
+      // sleep: optimum around 7-8
+      bio += (7.5 - data.sleep) * 1.4; // if sleep <7.5 adds age, if >7.5 reduces
+      // diet (1..10) -> better diet reduces age
+      bio -= (data.diet - 5) * 0.9;
+      // smoking: each 5 cigarettes/day adds ~1.8 years
+      bio += (data.smoke / 5) * 1.8;
+      // alcohol: per 7 units/week adds small penalty
+      bio += (data.alcohol / 7) * 1.0;
+      // stress: scale 1..10 -> each point adds 0.6
+      bio += (data.stress - 5) * 0.6;
+      // clamp
+      if(bio < 0) bio = 0;
+      return Math.round(bio*10)/10;
+    }
+
+    function estimateLifeExpectancy(data, bioAge){
+      // baseline population expectancy (very approximate) — educational only
+      const baseline = 82; // average expected in many developed countries
+      // penalty = bioAge - chronological -> each year difference shifts life expectancy by 0.6
+      const diff = bioAge - data.age;
+      let expectancy = baseline - diff * 0.6;
+      // apply smoking/alcohol penalties
+      expectancy -= Math.min(10, data.smoke/4);
+      expectancy -= Math.min(6, data.alcohol/10);
+      // clamp
+      if(expectancy < data.age) expectancy = data.age + 1;
+      expectancy = Math.round(expectancy*10)/10;
+      return expectancy;
+    }
+
+    // chart
+    let chart=null;
+    function drawChart(age, lifeExp){
+      const ctx = $('projChart').getContext('2d');
+      const w = $('projChart').width = $('projChart').clientWidth*2; // retina
+      const h = $('projChart').height = 220*2;
+      ctx.scale(2,2);
+      // clear
+      ctx.clearRect(0,0,$('projChart').clientWidth,220);
+      // draw axes
+      ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(40,10); ctx.lineTo(40,190); ctx.lineTo($('projChart').clientWidth-10,190); ctx.stroke();
+      // draw survival-like curve (toy model): simple linear-ish decline + gaussian tail
+      const maxX = Math.max(lifeExp+8, age+30);
+      ctx.strokeStyle='#4f46e5'; ctx.lineWidth=2; ctx.beginPath();
+      for(let a=age; a<=maxX; a+=0.5){
+        const t = (a-age)/(maxX-age);
+        // playful survival: exp decay shaped by lifeExp
+        let surv = Math.exp(-Math.pow((a - age)/(lifeExp-age+0.001), 3));
+        if(a>lifeExp) surv = Math.max(0, 1 - (a-lifeExp)/20);
+        const x = 40 + t*($('projChart').clientWidth-60);
+        const y = 190 - surv*160;
+        if(a===age) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+      // labels
+      ctx.fillStyle='#111'; ctx.font='12px sans-serif'; ctx.fillText(age, 30, 200); ctx.fillText(lifeExp, $('projChart').clientWidth-40, 200);
+      ctx.fillStyle='#6b7280'; ctx.font='12px sans-serif'; ctx.fillText('Mô phỏng sống sót (khái quát)', 50, 20);
+    }
+
+    function genTips(data){
+      const tips=[];
+      if(data.exercise < 3) tips.push('Tăng hoạt động thể chất: cố gắng đạt tối thiểu 150 phút hoạt động vừa phải/tuần hoặc 75 phút vận động mạnh.');
+      if(data.sleep <7) tips.push('Cải thiện giấc ngủ: giữ lịch ngủ đều đặn và tối ưu hoá môi trường ngủ.');
+      if(data.diet <6) tips.push('Cải thiện chế độ ăn: tăng rau, quả, ngũ cốc nguyên cám, giảm đồ chế biến sẵn.');
+      if(data.smoke >0) tips.push('Ngưng hút thuốc: đây là thay đổi có tác động lớn tới tuổi thọ.');
+      if(data.alcohol >10) tips.push('Giảm tiêu thụ rượu: giữ trong giới hạn khuyến cáo.');
+      if(data.stress >6) tips.push('Quản lý stress: thiền, vận động, tương tác xã hội, hoặc hỗ trợ chuyên gia.');
+      if(tips.length===0) tips.push('Bạn đang có nhiều thói quen tốt — tiếp tục duy trì và cân bằng!');
+      return tips;
+    }
+
+    function gatherFromForm(){
+      return {
+        name: $('name').value,
+        age: Number($('age').value),
+        gender: $('gender').value,
+        genetics: Number($('genetics').value),
+        exercise: Number($('exercise').value),
+        sleep: Number($('sleep').value),
+        diet: Number($('diet').value),
+        smoke: Number($('smoke').value),
+        alcohol: Number($('alcohol').value),
+        stress: Number($('stress').value)
+      }
+    }
+
+    $('calc').addEventListener('click',()=>{
+      const data = gatherFromForm();
+      const bio = estimateBioAge(data);
+      const life = estimateLifeExpectancy(data,bio);
+      $('bioResult').innerHTML = `${data.age} → <span style="color:var(--accent)">${bio} tuổi (sinh học)</span>`;
+      $('lifeExp').innerText = `${life} năm`;
+      drawChart(data.age, life);
+      const tips = genTips(data); const ul=$('tipsList'); ul.innerHTML=''; tips.forEach(t=>{ const li=document.createElement('li'); li.innerText=t; ul.appendChild(li); });
+    });
+
+    $('reset').addEventListener('click',()=>{ if(!confirm('Đặt lại về mặc định?')) return; $('name').value=''; $('age').value=30; $('gender').value='other'; inputs.forEach(k=>{ const el=$(k); if(!el) return; if(k==='genetics') el.value=4; if(k==='exercise') el.value=3; if(k==='sleep') el.value=7; if(k==='diet') el.value=6; if(k==='smoke') el.value=0; if(k==='alcohol') el.value=4; if(k==='stress') el.value=5; if($(k+'Val')) $(k+'Val').innerText=el.value; }); $('bioResult').innerText='—'; $('lifeExp').innerText='—'; $('tipsList').innerHTML=''; });
+
+    // simulation flow
+    $('simExercise').addEventListener('input',e=>{$('simExerciseVal').innerText=e.target.value;});
+    $('applySim').addEventListener('click',()=>{
+      const data = gatherFromForm(); const simAdd = Number($('simExercise').value);
+      const sim = Object.assign({}, data, { exercise: Math.min(14, data.exercise + simAdd)});
+      const bioSim = estimateBioAge(sim);
+      const lifeSim = estimateLifeExpectancy(sim, bioSim);
+      alert(`Nếu tăng tập thể dục +${simAdd} giờ/tuần:\nTuổi sinh học: ${bioSim} \nƯớc lượng tuổi thọ: ${lifeSim} năm`);
+    });
+
+    // init small values
+    window.addEventListener('load', ()=>{
+      // set displayed values
+      inputs.forEach(k=>{ if($(k+'Val')) $(k+'Val').innerText = $(k).value });
+      $('simExerciseVal').innerText = $('simExercise').value;
+      // draw empty chart
+      drawChart(30,82);
+    });
+  </script>
+</body>
+</html>
